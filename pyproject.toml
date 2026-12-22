@@ -1,0 +1,18 @@
+[project]
+name = "playboy"
+version = "0.1.0"
+description = "Penalized Least-squares Algorithms: Your Best Optimization Yoda"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.3",
+]
+
+[tool.uv]
+package = true
+
+[tool.basedpyright]
+venvPath = "."
+venv = ".venv"
+extraPaths = ["src"]
