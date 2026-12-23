@@ -43,8 +43,7 @@ feature. No scaling, centering or intercept is added automatically; all
 supplied coefficients are penalized. Apply any preprocessing explicitly,
 using statistics fitted on the training set only.
 
-Use `uv run python scripts/main.py` in the project environment. Numerical
-experiments, plots and a full test suite are deferred to the next project stage.
+Use `uv run python scripts/main.py` to try the scalar regression example.
 
 ## Selecting lambda
 
@@ -82,3 +81,33 @@ independent simulated observations, with separate selection for Ridge and
 Lasso. Provided train/validation/test CSV files should retain their existing
 split. Random splitting is appropriate for the independent observations in
 this example; time-ordered or grouped observations require a suitable split.
+
+## Plots
+
+Run `uv run python scripts/plots.py` to generate Ridge and Lasso coefficient
+paths, validation error curves, and Lasso support recovery. Figures and path
+CSV files are saved in `output/plots/`; its README describes the reproducible
+simulation, preprocessing and axis conventions. PNG files are suitable for
+preview, and PDF files preserve vector quality for a report or presentation.
+
+## Tests
+
+Run `uv run --locked --group test pytest -v` locally. GitHub Actions runs the
+same command on pushes and pull requests. pytest and scikit-learn are in the
+`test` dependency group.
+
+The closed-form tests use the mean fit from the lecture notes, the orthonormal
+Lasso example from Series 2, the three Ridge updates from TD5, and the total
+variation design from Series 6. The total variation test uses a two-plateau
+signal with a hand-computable optimum.
+
+Let RSS denote `sum((y - X @ beta)**2)` and `n` the number of training samples.
+
+| Estimator | scikit-learn objective | Matching setting |
+| --- | --- | --- |
+| [LinearRegression](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LinearRegression.html) | RSS | Scaling by `1/(2*n)` leaves the minimizer unchanged |
+| [Ridge](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Ridge.html) | RSS + `alpha * sum(beta**2)` | `alpha = 2*n*lambda` |
+| [Lasso](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.Lasso.html) | RSS / `(2*n)` + `alpha * sum(abs(beta))` | `alpha = lambda` |
+
+The reference fits use `fit_intercept=False`, matching the solver's explicit
+design matrix convention.

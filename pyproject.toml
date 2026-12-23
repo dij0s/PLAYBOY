@@ -16,3 +16,9 @@ package = true
 venvPath = "."
 venv = ".venv"
 extraPaths = ["src"]
+
+[dependency-groups]
+test = [
+    "pytest>=9.2.0",
+    "scikit-learn>=1.10.0",
+]
