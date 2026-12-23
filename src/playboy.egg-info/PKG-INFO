@@ -6,3 +6,88 @@ Requires-Python: >=3.14
 Description-Content-Type: text/markdown
 Requires-Dist: matplotlib>=3.11.2
 Requires-Dist: numpy>=2.5.3
+
+# playboy
+
+A small NumPy implementation of penalized least squares for Optimization I.
+The objective is `||X @ beta - y||² / (2n) + sum(penalties)`.
+
+```python
+from playboy import OrdinaryLeastSquares, Penalty, PenaltyType
+
+problem = OrdinaryLeastSquares.create(X=X_train, y=y_train)
+ols = problem.solve()
+ridge = problem.penalize(Penalty(PenaltyType.Ridge, 0.1)).solve()
+lasso = problem.penalize(Penalty(PenaltyType.LASSO, 0.1)).solve()
+
+beta = lasso.beta
+predictions = X_test @ beta
+print(lasso.converged, lasso.n_steps, lasso.message)
+```
+
+`solve(beta_0=None, eta=None, epsi=1e-6, max_steps=1000)` uses gradient
+descent for OLS/Ridge and proximal gradient for Lasso. The default initial
+point is zero and the default step size is the reciprocal Lipschitz constant
+of the smooth gradient. Supply `eta` to explore other step sizes. The stopping
+criterion is an absolute gradient mapping norm, which reduces to the gradient
+norm for smooth objectives. Reaching the iteration limit issues a warning
+and returns a result with `converged=False`.
+
+`loss_history` records the full penalized objective, including the initial point.
+`problem.objective(beta)` evaluates that objective;
+`problem.analytical_solution()` supplies an OLS or Ridge reference using
+NumPy least squares. The numerical iteration itself is implemented in this package.
+Standalone loss, gradient, soft-thresholding and solver functions are also
+exported from `playboy`.
+
+Ridge uses `strength * sum(beta**2)` and smoothly shrinks coefficients.
+Lasso uses `strength * sum(abs(beta))` and can produce exact zeros through
+soft-thresholding. Calling `.penalize(...)` returns a new problem and adds to
+existing penalties, allowing Ridge and Lasso together. Custom differentiable
+penalties require a value callback `term`, a `gradient` callback, and an
+explicit solver step size.
+
+Data must be finite and real. A one-dimensional design is treated as one
+feature. No scaling, centering or intercept is added automatically; all
+supplied coefficients are penalized. Apply any preprocessing explicitly,
+using statistics fitted on the training set only.
+
+Use `uv run python scripts/main.py` in the project environment. Numerical
+experiments, plots and a full test suite are deferred to the next project stage.
+
+## Selecting lambda
+
+`select_strength` fits each candidate on training data and selects the one
+with the lowest **unpenalized validation MSE**:
+
+```python
+from playboy import PenaltyType, Problem, select_strength
+
+training = Problem.create(X_train, y_train)
+selection = select_strength(
+    training,
+    X_validation,
+    y_validation,
+    penalty_type=PenaltyType.Ridge,
+    strengths=[0.0, 0.001, 0.01, 0.1, 1.0],
+)
+print(selection.strength, selection.fit.beta)
+```
+
+Candidate strengths are still specified explicitly: validation selects among
+them rather than solving for an unrestricted lambda. Include zero as an
+unpenalized baseline and expand the grid if the optimum lies at its edge.
+For a small, well-specified scalar regression problem, selecting zero or a
+very small penalty is entirely reasonable. A manually chosen lambda also
+remains useful for studying shrinkage and coefficient paths.
+
+The selected coefficients remain fitted on training data only, matching the
+project guidelines. Validation data chooses lambda; the test set estimates
+final prediction error. Do not adjust the grid after inspecting test scores.
+Cross-validation on training data is another way to choose lambda.
+
+`scripts/main.py` demonstrates a reproducible, disjoint 60/20/20 split of
+independent simulated observations, with separate selection for Ridge and
+Lasso. Provided train/validation/test CSV files should retain their existing
+split. Random splitting is appropriate for the independent observations in
+this example; time-ordered or grouped observations require a suitable split.

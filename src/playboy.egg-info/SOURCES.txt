@@ -1,6 +1,12 @@
+README.md
 pyproject.toml
+src/playboy/__init__.py
+src/playboy/_typing.py
+src/playboy/loss.py
 src/playboy/penalty.py
 src/playboy/problem.py
+src/playboy/selection.py
+src/playboy/solvers.py
 src/playboy.egg-info/PKG-INFO
 src/playboy.egg-info/SOURCES.txt
 src/playboy.egg-info/dependency_links.txt
